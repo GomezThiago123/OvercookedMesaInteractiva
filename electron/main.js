@@ -12,7 +12,14 @@ const path = require('path');
 // En Electron 4 la carga de modulos ES nativa del renderer aun no existe,
 // por eso el build de produccion (Vite + plugin-legacy) se sirve como
 // archivo estatico y no como servidor de desarrollo.
-const isDev = !app.isPackaged;
+//
+// `app.isPackaged` solo es true despues de un empaquetado real (electron-
+// builder/packager generando el .exe/.asar). Para poder probar el bundle de
+// dist/ (el que de verdad corre en Chromium legacy) SIN pasar por ese
+// empaquetado completo, KITCHEN_CHAOS_FORCE_DIST=1 fuerza el modo
+// "produccion" sobre un `electron .` normal. Lo usa el driver headless de
+// .claude/skills/run-desktop/ para las pruebas.
+const isDev = !app.isPackaged && !process.env.KITCHEN_CHAOS_FORCE_DIST;
 const DEV_SERVER_URL = 'http://localhost:5173';
 
 let mainWindow = null;
