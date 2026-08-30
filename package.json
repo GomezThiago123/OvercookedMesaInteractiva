@@ -17,5 +17,8 @@
     "electron": "^4.2.12",
     "terser": "^5.51.2",
     "vite": "^4.5.14"
+  },
+  "dependencies": {
+    "phaser": "3.60"
   }
 }
