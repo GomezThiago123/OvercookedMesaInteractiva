@@ -13,6 +13,9 @@
   "author": "",
   "license": "UNLICENSED",
   "devDependencies": {
-    "electron": "^4.2.12"
+    "@vitejs/plugin-legacy": "^4.1.1",
+    "electron": "^4.2.12",
+    "terser": "^5.51.2",
+    "vite": "^4.5.14"
   }
 }
