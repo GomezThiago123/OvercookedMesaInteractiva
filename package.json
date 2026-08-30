@@ -11,5 +11,8 @@
     "start": "npm run build && electron ."
   },
   "author": "",
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "electron": "^4.2.12"
+  }
 }
