@@ -6,9 +6,10 @@
   "private": true,
   "scripts": {
     "dev": "vite",
+    "dev:electron": "electron .",
     "build": "vite build",
-    "electron": "electron .",
-    "start": "npm run build && electron ."
+    "electron": "KITCHEN_CHAOS_FORCE_DIST=1 electron .",
+    "start": "npm run build && npm run electron"
   },
   "author": "",
   "license": "UNLICENSED",

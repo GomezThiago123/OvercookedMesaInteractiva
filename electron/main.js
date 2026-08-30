@@ -17,8 +17,11 @@ const path = require('path');
 // builder/packager generando el .exe/.asar). Para poder probar el bundle de
 // dist/ (el que de verdad corre en Chromium legacy) SIN pasar por ese
 // empaquetado completo, KITCHEN_CHAOS_FORCE_DIST=1 fuerza el modo
-// "produccion" sobre un `electron .` normal. Lo usa el driver headless de
-// .claude/skills/run-desktop/ para las pruebas.
+// "produccion" sobre un `electron .` normal — por eso el script npm
+// "electron" (y por lo tanto "start") la setean siempre. El script
+// "dev:electron" NO la setea a proposito: es el que se empareja con
+// `npm run dev` (el dev server de Vite), util solo en un Electron/navegador
+// moderno para iterar UI rapido, nunca representativo del target legacy.
 const isDev = !app.isPackaged && !process.env.KITCHEN_CHAOS_FORCE_DIST;
 const DEV_SERVER_URL = 'http://localhost:5173';
 
