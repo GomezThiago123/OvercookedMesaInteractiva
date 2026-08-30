@@ -25,34 +25,51 @@ y las funciones `draw*` de `src/scenes/KitchenScene.js`.
 - Node.js y npm (se probo con Node 24 / npm 11; alcanza con cualquier Node
   moderno para desarrollar, el runtime final lo pone Electron).
 
-## Como correrlo en desarrollo
+## ⚠️ `npm run dev` NO representa el entorno legacy real
+
+Verificado corriendo la app de verdad dentro de Electron 4 (Chromium 69):
+el dev server de Vite sirve el codigo fuente **sin pasar por
+`@vitejs/plugin-legacy`** (esa transformacion solo corre en `vite build`).
+Chromium 69 no tiene `globalThis` ni optional chaining (`?.`), asi que
+abrir `npm run dev` dentro del Electron real revienta en el boot con
+`ReferenceError: globalThis is not defined` (en el propio cliente de Vite)
+y ni siquiera llega a crear el canvas del juego.
+
+**Para probar contra el runtime legacy real, siempre hay que pasar por el
+build:**
 
 ```bash
 npm install
-
-# Terminal 1: levanta Vite en http://localhost:5173
-npm run dev
-
-# Terminal 2: abre la ventana de Electron apuntando al dev server
-npm run electron
+npm run build     # SIEMPRE antes de abrir en el Electron real
+npm run electron  # carga dist/index.html
 ```
 
-Al levantar la ventana, la consola del proceso Renderer (DevTools) debe
-mostrar `[boot] Kitchen Chaos - ventana del renderer lista.` y loguear cada
-`touchstart`/`click` (Hito Tecnico Obligatorio).
+`npm run dev` + `npm run electron` (apuntando a `localhost:5173`) sigue
+sirviendo para iterar mas rapido la logica de UI en un Electron/navegador
+**moderno**, pero no prueba nada sobre compatibilidad con el target real —
+usarlo solo sabiendo eso.
 
-## Como generar el build de produccion
+Al abrir la ventana contra el build, la consola del proceso Renderer
+(DevTools) debe mostrar `[boot] Kitchen Chaos - ventana del renderer
+lista.` y loguear cada `touchstart`/`click` (Hito Tecnico Obligatorio). El
+mensaje `vite: loading legacy chunks, syntax error above ... should be
+ignored` es el propio mecanismo de `plugin-legacy` funcionando (Chromium
+69 descarta el chunk moderno y cae al chunk `nomodule`), no un error real.
 
-```bash
-npm run build     # genera dist/ (bundle ES5 + polyfills vía plugin-legacy)
-npm run electron  # ahora carga dist/index.html en vez del dev server
-```
-
-`npm start` encadena ambos pasos.
+`npm start` encadena build + electron.
 
 > **Pendiente:** todavia no hay script de empaquetado a `.exe` (electron-
 > builder/electron-packager). Es el siguiente paso antes de poder generar
 > el entregable "Carpeta de Binarios".
+
+## Probarlo headless (sin pantalla)
+
+Ver [.claude/skills/run-desktop/SKILL.md](.claude/skills/run-desktop/SKILL.md):
+Electron 4 es demasiado viejo para que Playwright lo automatice (protocolo
+CDP 1.3), asi que hay un driver que habla CDP a mano por WebSocket. Con el
+se verifico en la practica que el mapa, el spawn de ingredientes, cortar,
+cocinar y el panel de ordenes funcionan de punta a punta dentro del
+Chromium real.
 
 ## Red / multijugador
 
