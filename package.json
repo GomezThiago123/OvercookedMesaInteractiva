@@ -21,5 +21,10 @@
   },
   "dependencies": {
     "phaser": "3.60"
+  },
+  "allowScripts": {
+    "core-js@3.50.0": true,
+    "electron@4.2.12": true,
+    "esbuild@0.18.20": true
   }
 }
