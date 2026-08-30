@@ -7,6 +7,9 @@ import {
   STATIONS,
   INGREDIENT_CONTAINERS
 } from '../config/layout.js';
+import Ingredient from '../entities/Ingredient.js';
+import StationManager from '../systems/StationManager.js';
+import { findStationAt } from '../systems/DropZones.js';
 
 const SIDE_COLORS = {
   p1: 0x1f3b57,
@@ -35,11 +38,64 @@ export default class KitchenScene extends Phaser.Scene {
     this.drawIngredientContainers();
 
     this.orderManager = this.registry.get('orderManager');
+    this.scoreManager = this.registry.get('scoreManager');
+    this.stationManager = new StationManager(this, {
+      orderManager: this.orderManager,
+      scoreManager: this.scoreManager
+    });
+
+    this.setupDragHandling();
+    this.setupPackagingButton();
     this.scene.launch('UIScene');
   }
 
   update(time, deltaMs) {
     this.orderManager.update(deltaMs);
+    this.stationManager.update(deltaMs);
+  }
+
+  // Cablea el ciclo agarrar/arrastrar/soltar una unica vez para toda la
+  // escena: cualquier Ingredient o Dish que se declare draggable en su
+  // propio constructor queda cubierto sin wiring adicional.
+  setupDragHandling() {
+    this.input.on('dragstart', (pointer, gameObject) => {
+      gameObject.preDragX = gameObject.x;
+      gameObject.preDragY = gameObject.y;
+      this.stationManager.handlePickup(gameObject);
+      this.children.bringToTop(gameObject);
+    });
+
+    this.input.on('drag', (pointer, gameObject, dragX, dragY) => {
+      gameObject.x = dragX;
+      gameObject.y = dragY;
+    });
+
+    this.input.on('dragend', (pointer, gameObject) => {
+      const station = findStationAt(gameObject.x, gameObject.y);
+      if (!station) {
+        return;
+      }
+
+      const outcome = this.stationManager.handleDrop(station.id, gameObject);
+      if (outcome.result === 'rejected') {
+        gameObject.x = gameObject.preDragX;
+        gameObject.y = gameObject.preDragY;
+      }
+    });
+  }
+
+  // US Empaquetado, criterio 2: boton compartido que intenta armar la
+  // receta con lo que este apilado en la estacion en ese momento.
+  setupPackagingButton() {
+    const station = STATIONS.empaquetado;
+    const buttonY = station.y + station.height / 2 + 30;
+
+    const button = this.add.rectangle(station.x, buttonY, 120, 46, 0x444444, 0.95);
+    button.setStrokeStyle(2, 0xffffff, 0.9);
+    button.setInteractive({ useHandCursor: false });
+    button.on('pointerdown', () => this.stationManager.getPackagingStation().attemptAssembly());
+
+    this.add.text(station.x, buttonY, 'Armar', { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5);
   }
 
   drawHalves() {
@@ -100,10 +156,20 @@ export default class KitchenScene extends Phaser.Scene {
       circle.setStrokeStyle(3, 0xffffff, 0.9);
       circle.setInteractive({ useHandCursor: false });
       circle.name = container.id;
+      // Los contenedores son dispensadores infinitos: cada toque saca una
+      // unidad nueva de ingrediente crudo, lista para arrastrarse.
+      circle.on('pointerdown', () => this.spawnIngredient(container));
 
       this.add
         .text(container.x, container.y, container.label, { fontSize: '20px', color: '#ffffff' })
         .setOrigin(0.5);
     });
+  }
+
+  spawnIngredient(container) {
+    const offsetX = Phaser.Math.Between(-24, 24);
+    const ingredient = new Ingredient(this, container.x + offsetX, container.y + 70, container.id);
+    ingredient.on('pointerdown', () => this.stationManager.handleTap(ingredient));
+    return ingredient;
   }
 }
