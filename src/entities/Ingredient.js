@@ -1,9 +1,11 @@
 import Phaser from 'phaser';
-import { INGREDIENT_CONTAINERS } from '../config/layout.js';
+import { INGREDIENT_THEME, drawRoundedPanel, textStyle } from '../config/theme.js';
+import { drawIconOn } from '../systems/Icons.js';
 import { VEGETABLE_STATES, MEAT_COOK_STAGES, FRYER_STATES } from '../config/ingredientStates.js';
 
-const SIZE = 70;
+const SIZE = 74;
 const VEGETABLE_TYPES = new Set(['tomate', 'lechuga', 'papa']);
+const CHOPPED_ICON = { tomate: 'tomato', lechuga: 'lettuceChopped' };
 
 function stageForElapsedMs(elapsedMs) {
   return MEAT_COOK_STAGES.find((stage) => elapsedMs >= stage.minMs && elapsedMs < stage.maxMs) ?? MEAT_COOK_STAGES[0];
@@ -13,11 +15,17 @@ function stageForElapsedMs(elapsedMs) {
 // dispensadores de src/config/layout.js, que son infinitos y fijos). Es un
 // Container arrastrable: la logica de que pasa al soltarlo vive en las
 // estaciones (GrillStation, CuttingBoard, etc.), no aca.
+//
+// La identidad visual (que ingrediente es) viene siempre de su icono propio
+// (src/systems/Icons.js + INGREDIENT_THEME); el color de ese icono es lo
+// unico que cambia con el estado (cortado, coccion, fritura), asi un jugador
+// reconoce "esto es un tomate" aunque nunca haya visto ese estado antes.
 export default class Ingredient extends Phaser.GameObjects.Container {
   constructor(scene, x, y, type) {
     super(scene, x, y);
     this.type = type;
     this.isVegetable = VEGETABLE_TYPES.has(type);
+    this.theme = INGREDIENT_THEME[type] ?? { color: 0xbbbbbb, icon: 'potato' };
 
     // Estado de corte: solo aplica a verduras; el resto queda en 'n/a' y se
     // ignora en toda validacion de la Mesa/Freidora.
@@ -34,18 +42,26 @@ export default class Ingredient extends Phaser.GameObjects.Container {
     this.fryState = null; // null | 'frying' | 'ready'
     this.fryMs = 0;
 
-    this.background = scene.add.rectangle(0, 0, SIZE, SIZE, 0x2f8f4e, 0.95);
-    this.background.setStrokeStyle(3, 0xffffff, 0.9);
+    this.panel = drawRoundedPanel(scene, {
+      x: 0,
+      y: 0,
+      width: SIZE,
+      height: SIZE,
+      radius: 14,
+      fill: 0x241f19,
+      fillAlpha: 0.55,
+      stroke: 0xffffff,
+      strokeAlpha: 0.5,
+      strokeWidth: 2
+    });
 
-    this.mainLabel = scene.add
-      .text(0, -8, INGREDIENT_CONTAINERS[type]?.label ?? type, { fontSize: '18px', color: '#ffffff' })
-      .setOrigin(0.5);
+    this.icon = scene.add.graphics();
 
     this.stateLabel = scene.add
-      .text(0, 16, '', { fontSize: '11px', color: '#ffffff' })
+      .text(0, SIZE / 2 - 12, '', textStyle({ fontSize: '11px' }))
       .setOrigin(0.5);
 
-    this.add([this.background, this.mainLabel, this.stateLabel]);
+    this.add([this.panel, this.icon, this.stateLabel]);
 
     this.setSize(SIZE, SIZE);
     this.setInteractive();
@@ -87,23 +103,37 @@ export default class Ingredient extends Phaser.GameObjects.Container {
   updateVisual() {
     if (this.fryState) {
       const visual = FRYER_STATES[this.fryState];
-      this.background.fillColor = visual.color;
+      drawIconOn(this.icon, 'fries', SIZE * 0.86, this.theme.color, this.fryState === 'ready');
       this.stateLabel.setText(visual.label);
       return;
     }
 
     if (this.isVegetable) {
       const visual = VEGETABLE_STATES[this.cutState] ?? VEGETABLE_STATES.raw;
-      this.background.fillColor = visual.color;
+      const chopped = this.cutState === 'chopped';
+      if (chopped && this.type === 'papa') {
+        // Papa cortada: bastones de papa, todavia sin el brillo de "lista"
+        // que solo aparece cuando sale de la Freidora (ver rama fryState).
+        drawIconOn(this.icon, 'fries', SIZE * 0.86, this.theme.color, false);
+      } else {
+        const iconKey = chopped ? CHOPPED_ICON[this.type] ?? this.theme.icon : this.theme.icon;
+        drawIconOn(this.icon, iconKey, SIZE * 0.86, this.theme.color, chopped);
+      }
       this.stateLabel.setText(visual.label);
       return;
     }
 
     if (this.isMeat) {
       const stage = this.getStage();
-      this.background.fillColor = stage.color;
+      drawIconOn(this.icon, 'meat', SIZE * 0.86, stage.color);
       const sideLabel = this.currentSide === 'front' ? 'A' : 'B';
       this.stateLabel.setText(`${stage.label} (${sideLabel})`);
+      return;
     }
+
+    // Pan y queso no tienen estados propios: su unico "estado" es existir,
+    // asi que siempre muestran su color/icono de identidad.
+    drawIconOn(this.icon, this.theme.icon, SIZE * 0.86, this.theme.color);
+    this.stateLabel.setText('');
   }
 }
