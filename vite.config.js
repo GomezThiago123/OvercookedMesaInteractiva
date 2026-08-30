@@ -23,7 +23,8 @@ export default defineConfig({
     })
   ],
   build: {
-    target: 'es5',
+    // El target ES5 ya lo define plugin-legacy en base al "targets" de arriba;
+    // fijarlo aca tambien pisa esa configuracion y Vite lo advierte en build.
     outDir: 'dist'
   },
   server: {
