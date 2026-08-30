@@ -58,13 +58,15 @@ export default class KitchenScene extends Phaser.Scene {
     }
   }
 
+  // El contenido dinamico (barras de tiempo por pedido) lo dibuja UIScene
+  // encima de este marco; aca solo va el fondo fijo del panel.
   drawOrdersPanelPlaceholder() {
     const { x, y, width, height } = ORDERS_PANEL;
     const panel = this.add.rectangle(x, y, width, height, 0x000000, 0.5);
     panel.setStrokeStyle(2, 0xffffff, 0.6);
 
     this.add
-      .text(x, y, 'Ordenes', { fontSize: '20px', color: '#ffffff' })
+      .text(x, y - height / 2 + 16, 'Ordenes', { fontSize: '18px', color: '#ffffff' })
       .setOrigin(0.5);
   }
 
