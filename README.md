@@ -44,10 +44,14 @@ npm run build     # SIEMPRE antes de abrir en el Electron real
 npm run electron  # carga dist/index.html
 ```
 
-`npm run dev` + `npm run electron` (apuntando a `localhost:5173`) sigue
-sirviendo para iterar mas rapido la logica de UI en un Electron/navegador
-**moderno**, pero no prueba nada sobre compatibilidad con el target real —
-usarlo solo sabiendo eso.
+`npm run electron` (y por lo tanto `npm start`) siempre fuerza a cargar
+`dist/` via la variable `KITCHEN_CHAOS_FORCE_DIST` — corrida sin haber
+hecho `npm run build` antes, o con un `dist/` viejo, simplemente no va a
+tener nada nuevo que mostrar (pantalla en blanco). Para iterar mas rapido
+la logica de UI en un Electron/navegador **moderno** (sin pasar por build
+en cada cambio) esta `npm run dev` + `npm run dev:electron` -> apunta a
+`localhost:5173`, pero no prueba nada sobre compatibilidad con el target
+real, usarlo solo sabiendo eso.
 
 Al abrir la ventana contra el build, la consola del proceso Renderer
 (DevTools) debe mostrar `[boot] Kitchen Chaos - ventana del renderer
