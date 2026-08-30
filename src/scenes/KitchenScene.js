@@ -33,6 +33,13 @@ export default class KitchenScene extends Phaser.Scene {
     this.drawOrdersPanelPlaceholder();
     this.drawStations();
     this.drawIngredientContainers();
+
+    this.orderManager = this.registry.get('orderManager');
+    this.scene.launch('UIScene');
+  }
+
+  update(time, deltaMs) {
+    this.orderManager.update(deltaMs);
   }
 
   drawHalves() {
