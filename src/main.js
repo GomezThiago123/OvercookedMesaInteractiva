@@ -1,15 +1,26 @@
-// Punto de entrada del Renderer.
-//
-// Hito Tecnico Obligatorio: por ahora solo confirmamos que la ventana levanta
-// y que un evento de entrada (touchstart en la mesa, click en desarrollo con
-// mouse) llega correctamente a la consola. La logica de juego (Phaser) se
-// incorpora en un commit posterior, una vez aprobado este hito.
-function logInputEvent(type, event) {
-  const point = event.touches && event.touches[0] ? event.touches[0] : event;
-  console.log(`[input] ${type} detectado en (${point.clientX}, ${point.clientY})`);
-}
+import Phaser from 'phaser';
+import { installInputDebug } from './systems/InputDebug.js';
+import { BOARD_WIDTH, BOARD_HEIGHT } from './config/layout.js';
+import KitchenScene from './scenes/KitchenScene.js';
 
-window.addEventListener('touchstart', (event) => logInputEvent('touchstart', event));
-window.addEventListener('click', (event) => logInputEvent('click', event));
-
+installInputDebug();
 console.log('[boot] Kitchen Chaos - ventana del renderer lista.');
+
+// eslint-disable-next-line no-new
+new Phaser.Game({
+  type: Phaser.AUTO,
+  parent: 'game-root',
+  width: BOARD_WIDTH,
+  height: BOARD_HEIGHT,
+  // Arcade Physics alcanza para colisiones de ingredientes/estaciones; no
+  // hace falta un motor de fisicas pesado para una mesa 2D top-down.
+  physics: {
+    default: 'arcade',
+    arcade: { debug: false }
+  },
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH
+  },
+  scene: [KitchenScene]
+});
