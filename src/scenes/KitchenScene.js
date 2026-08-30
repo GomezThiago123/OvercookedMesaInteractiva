@@ -7,15 +7,11 @@ import {
   STATIONS,
   INGREDIENT_CONTAINERS
 } from '../config/layout.js';
+import { SIDE_COLORS, SIDE_ACCENT, STATION_THEME, INGREDIENT_THEME, drawRoundedPanel, textStyle } from '../config/theme.js';
+import { createIcon } from '../systems/Icons.js';
 import Ingredient from '../entities/Ingredient.js';
 import StationManager from '../systems/StationManager.js';
 import { findStationAt } from '../systems/DropZones.js';
-
-const SIDE_COLORS = {
-  p1: 0x1f3b57,
-  p2: 0x3b1f57,
-  shared: 0x3b3b3b
-};
 
 // Escena principal del tablero. En este primer corte solo dibuja el mapa
 // estatico a partir de src/config/layout.js: ninguna posicion se decide aca,
@@ -23,13 +19,17 @@ const SIDE_COLORS = {
 // las zonas tactiles de cada estacion son Rectangulos interactivos de Phaser,
 // posicionados con esos mismos datos, asi el hit-test de "se solto en la
 // Mesa correcta" es responsabilidad del motor y no de coordenadas sueltas).
+//
+// El "look" (colores, iconos, tipografia) vive en src/config/theme.js y
+// src/systems/Icons.js: esta escena solo decide DONDE va cada cosa, no CON
+// QUE COLOR se pinta.
 export default class KitchenScene extends Phaser.Scene {
   constructor() {
     super('KitchenScene');
   }
 
   create() {
-    this.cameras.main.setBackgroundColor('#1a1a1a');
+    this.cameras.main.setBackgroundColor('#15120f');
 
     this.drawHalves();
     this.drawCenterDivider();
@@ -63,6 +63,7 @@ export default class KitchenScene extends Phaser.Scene {
       gameObject.preDragY = gameObject.y;
       this.stationManager.handlePickup(gameObject);
       this.children.bringToTop(gameObject);
+      gameObject.setScale(1.06);
     });
 
     this.input.on('drag', (pointer, gameObject, dragX, dragY) => {
@@ -71,6 +72,7 @@ export default class KitchenScene extends Phaser.Scene {
     });
 
     this.input.on('dragend', (pointer, gameObject) => {
+      gameObject.setScale(1);
       const station = findStationAt(gameObject.x, gameObject.y);
       if (!station) {
         return;
@@ -88,29 +90,56 @@ export default class KitchenScene extends Phaser.Scene {
   // receta con lo que este apilado en la estacion en ese momento.
   setupPackagingButton() {
     const station = STATIONS.empaquetado;
-    const buttonY = station.y + station.height / 2 + 30;
+    const buttonY = station.y + station.height / 2 + 34;
 
-    const button = this.add.rectangle(station.x, buttonY, 120, 46, 0x444444, 0.95);
-    button.setStrokeStyle(2, 0xffffff, 0.9);
-    button.setInteractive({ useHandCursor: false });
-    button.on('pointerdown', () => this.stationManager.getPackagingStation().attemptAssembly());
+    const button = drawRoundedPanel(this, {
+      x: station.x,
+      y: buttonY,
+      width: 130,
+      height: 48,
+      radius: 12,
+      fill: STATION_THEME.empaquetado.accent,
+      fillAlpha: 0.9,
+      stroke: 0xffffff,
+      strokeAlpha: 0.7,
+      strokeWidth: 2
+    });
+    const hitZone = this.add.rectangle(station.x, buttonY, 130, 48, 0x000000, 0.001);
+    hitZone.setInteractive({ useHandCursor: false });
+    hitZone.on('pointerdown', () => {
+      button.setScale(0.95);
+      this.stationManager.getPackagingStation().attemptAssembly();
+      this.time.delayedCall(90, () => button.setScale(1));
+    });
 
-    this.add.text(station.x, buttonY, 'Armar', { fontSize: '16px', color: '#ffffff' }).setOrigin(0.5);
+    this.add
+      .text(station.x, buttonY, 'ARMAR', textStyle({ fontSize: '16px', color: '#1a1410', fontStyle: 'bold' }))
+      .setOrigin(0.5);
   }
 
   drawHalves() {
-    const half = this.add.rectangle(0, 0, CENTER_X, BOARD_HEIGHT, SIDE_COLORS.p1, 0.35);
+    const half = this.add.rectangle(0, 0, CENTER_X, BOARD_HEIGHT, SIDE_COLORS.p1, 0.4);
     half.setOrigin(0, 0);
 
-    const half2 = this.add.rectangle(CENTER_X, 0, CENTER_X, BOARD_HEIGHT, SIDE_COLORS.p2, 0.35);
+    const half2 = this.add.rectangle(CENTER_X, 0, CENTER_X, BOARD_HEIGHT, SIDE_COLORS.p2, 0.4);
     half2.setOrigin(0, 0);
+
+    // Rotulo tenue de cada mitad: ayuda a orientarse ("de este lado estoy
+    // yo") sin competir visualmente con las estaciones.
+    this.add
+      .text(24, BOARD_HEIGHT - 28, 'JUGADOR 1', textStyle({ fontSize: '14px', color: '#5fb4e0' }))
+      .setAlpha(0.65);
+    this.add
+      .text(BOARD_WIDTH - 24, BOARD_HEIGHT - 28, 'JUGADOR 2', textStyle({ fontSize: '14px', color: '#c78ce8' }))
+      .setOrigin(1, 0)
+      .setAlpha(0.65);
   }
 
   // Linea discontinua central: separa las dos mitades tactiles y es la
   // referencia visual de "tu lado / mi lado" para ambos jugadores.
   drawCenterDivider() {
     const graphics = this.add.graphics();
-    graphics.lineStyle(4, 0xffffff, 0.8);
+    graphics.lineStyle(4, 0xf4f1ea, 0.7);
 
     const dashHeight = 24;
     const gapHeight = 16;
@@ -125,44 +154,82 @@ export default class KitchenScene extends Phaser.Scene {
   // encima de este marco; aca solo va el fondo fijo del panel.
   drawOrdersPanelPlaceholder() {
     const { x, y, width, height } = ORDERS_PANEL;
-    const panel = this.add.rectangle(x, y, width, height, 0x000000, 0.5);
-    panel.setStrokeStyle(2, 0xffffff, 0.6);
+    drawRoundedPanel(this, {
+      x,
+      y,
+      width,
+      height,
+      radius: 18,
+      fill: 0x1b1712,
+      fillAlpha: 0.85,
+      stroke: 0xf4f1ea,
+      strokeAlpha: 0.4,
+      strokeWidth: 2
+    });
 
     this.add
-      .text(x, y - height / 2 + 16, 'Ordenes', { fontSize: '18px', color: '#ffffff' })
-      .setOrigin(0.5);
+      .text(x, y - height / 2 + 18, 'ÓRDENES', textStyle({ fontSize: '16px', fontStyle: 'bold' }))
+      .setOrigin(0.5)
+      .setAlpha(0.85);
   }
 
   drawStations() {
     Object.values(STATIONS).forEach((station) => {
-      const color = SIDE_COLORS[station.side] ?? SIDE_COLORS.shared;
-      const rect = this.add.rectangle(station.x, station.y, station.width, station.height, color, 0.9);
-      rect.setStrokeStyle(3, 0xffffff, 0.9);
+      const theme = STATION_THEME[station.id] ?? { color: SIDE_COLORS.shared, accent: SIDE_ACCENT.shared, icon: null };
+
+      drawRoundedPanel(this, {
+        x: station.x,
+        y: station.y,
+        width: station.width,
+        height: station.height,
+        radius: 18,
+        fill: theme.color,
+        fillAlpha: 0.95,
+        stroke: theme.accent,
+        strokeAlpha: 0.9,
+        strokeWidth: 3
+      });
+
       // Zona tactil real de la estacion, del mismo tamano que su dibujo: la
       // logica de "solto un ingrediente sobre esta estacion" se resuelve
       // contra este rectangulo interactivo, no contra coordenadas ad-hoc.
-      rect.setInteractive({ useHandCursor: false });
-      rect.name = station.id;
+      const hitZone = this.add.rectangle(station.x, station.y, station.width, station.height, 0x000000, 0.001);
+      hitZone.setInteractive({ useHandCursor: false });
+      hitZone.name = station.id;
+
+      if (theme.icon) {
+        const iconSize = Math.min(station.width, station.height) * 0.42;
+        const iconY = station.y - Math.min(station.height * 0.22, 60);
+        const icon = createIcon(this, theme.icon, iconSize, theme.accent);
+        icon.setPosition(station.x, iconY);
+      }
 
       this.add
-        .text(station.x, station.y, station.label, { fontSize: '18px', color: '#ffffff' })
+        .text(station.x, station.y + station.height / 2 - 24, station.label.toUpperCase(), textStyle({ fontSize: '15px', fontStyle: 'bold' }))
         .setOrigin(0.5);
     });
   }
 
   drawIngredientContainers() {
     Object.values(INGREDIENT_CONTAINERS).forEach((container) => {
-      const circle = this.add.circle(container.x, container.y, 40, 0x2f8f4e, 0.9);
-      circle.setStrokeStyle(3, 0xffffff, 0.9);
+      const theme = INGREDIENT_THEME[container.id] ?? { color: 0xbbbbbb, icon: 'potato' };
+
+      const circle = this.add.circle(container.x, container.y, 42, 0x241f19, 0.75);
+      circle.setStrokeStyle(3, theme.color, 0.95);
       circle.setInteractive({ useHandCursor: false });
       circle.name = container.id;
       // Los contenedores son dispensadores infinitos: cada toque saca una
       // unidad nueva de ingrediente crudo, lista para arrastrarse.
       circle.on('pointerdown', () => this.spawnIngredient(container));
 
+      const icon = createIcon(this, theme.icon, 56, theme.color);
+      icon.setPosition(container.x, container.y);
+
       this.add
-        .text(container.x, container.y, container.label, { fontSize: '20px', color: '#ffffff' })
-        .setOrigin(0.5);
+        .text(container.x + 30, container.y - 30, container.label, textStyle({ fontSize: '13px', color: '#0f0d0a' }))
+        .setOrigin(0.5)
+        .setBackgroundColor('#f4f1ea')
+        .setPadding(4, 2, 4, 2);
     });
   }
 
