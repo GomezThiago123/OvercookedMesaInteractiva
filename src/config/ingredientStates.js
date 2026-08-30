@@ -1,6 +1,8 @@
-// Estados posibles de cada tipo de ingrediente y su representacion visual
-// placeholder (color + texto). Cuando haya arte final, este es el unico
-// archivo que hay que tocar para reemplazar el placeholder por sprites.
+// Estados posibles de cada tipo de ingrediente: que color toma su icono (ver
+// src/systems/Icons.js) y que texto muestra debajo. El color de IDENTIDAD de
+// cada ingrediente (que no cambia con el estado) vive en src/config/theme.js;
+// este archivo solo cubre los colores que SI cambian: cortado, coccion,
+// fritura.
 export const VEGETABLE_STATES = {
   raw: { label: 'crudo', color: 0x2f8f4e },
   chopped: { label: 'cortado', color: 0x8bc34a }
